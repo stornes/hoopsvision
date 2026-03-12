@@ -110,8 +110,12 @@ class TestVideoModel:
         session.flush()
         assert vid.id is not None
 
-    def test_video_status_defaults(self):
+    def test_video_status_defaults_after_flush(self, session):
+        # SA 2.0 ColumnDefault is applied at INSERT time (flush), not on
+        # bare Python construction.  This is correct SQLAlchemy behaviour.
         vid = Video(source_path="local/file.mp4")
+        session.add(vid)
+        session.flush()
         assert vid.status == VideoStatus.pending
 
     def test_video_repr(self):
@@ -140,8 +144,11 @@ class TestPlayerModel:
         session.flush()
         assert p.id is not None
 
-    def test_player_metadata_defaults_to_empty_dict(self):
+    def test_player_metadata_defaults_to_empty_dict_after_flush(self, session):
+        # SA 2.0: factory defaults (`default=dict`) fire at INSERT time.
         p = Player(name="Steph Curry")
+        session.add(p)
+        session.flush()
         assert p.metadata_ == {}
 
     def test_player_repr(self):
