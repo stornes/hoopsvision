@@ -1,0 +1,24 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Grafana datasource provisioning — Prometheus
+#
+# Grafana reads this file on startup and creates/updates the datasource
+# automatically. No manual UI configuration is needed.
+# ─────────────────────────────────────────────────────────────────────────────
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    # Mark as the default datasource so dashboards work without explicit selection
+    isDefault: true
+    access: proxy
+    url: http://prometheus:9090
+    jsonData:
+      # Match the scrape interval configured in prometheus.yml
+      timeInterval: "15s"
+      # Enable Prometheus query inspector in Grafana UI
+      queryTimeout: "60s"
+      httpMethod: POST
+    # Grafana manages this datasource; prevent accidental UI deletion
+    editable: false

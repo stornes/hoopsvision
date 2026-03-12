@@ -1,0 +1,121 @@
+name: hoopsvision
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Named volumes — all persistent data lives here so containers stay ephemeral
+# ─────────────────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared defaults applied to every service via YAML anchors
+# ─────────────────────────────────────────────────────────────────────────────
+x-restart: &restart-policy
+  restart: unless-stopped
+
+services:
+
+  # ── HoopsVision application ─────────────────────────────────────────────
+  app:
+    <<: *restart-policy
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: hoopsvision:latest
+    container_name: hoopsvision_app
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://hoops:${POSTGRES_PASSWORD:-hoops_secret}@postgres:5432/${POSTGRES_DB:-hoopsvision}"
+      REDIS_URL: "redis://redis:6379/0"
+      HOOPSVISION_ENV: "${HOOPSVISION_ENV:-production}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - "${VIDEO_MOUNT:-./data/videos}:/data/videos:ro"
+      - "${OUTPUT_MOUNT:-./data/output}:/data/output"
+    # ── GPU passthrough (NVIDIA Container Toolkit) ────────────────────────
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ── PostgreSQL 16 ────────────────────────────────────────────────────────
+  postgres:
+    <<: *restart-policy
+    image: postgres:16-alpine
+    container_name: hoopsvision_postgres
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-hoops}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-hoops_secret}"
+      POSTGRES_DB: "${POSTGRES_DB:-hoopsvision}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hoops} -d ${POSTGRES_DB:-hoopsvision}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Redis 7 ──────────────────────────────────────────────────────────────
+  redis:
+    <<: *restart-policy
+    image: redis:7-alpine
+    container_name: hoopsvision_redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ── Prometheus ───────────────────────────────────────────────────────────
+  prometheus:
+    <<: *restart-policy
+    image: prom/prometheus:latest
+    container_name: hoopsvision_prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+
+  # ── Grafana ──────────────────────────────────────────────────────────────
+  grafana:
+    <<: *restart-policy
+    image: grafana/grafana:latest
+    container_name: hoopsvision_grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus

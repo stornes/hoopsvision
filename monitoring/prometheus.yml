@@ -1,0 +1,52 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Prometheus configuration for HoopsVision
+# ─────────────────────────────────────────────────────────────────────────────
+
+global:
+  scrape_interval: 15s        # How often to scrape targets by default
+  evaluation_interval: 15s    # How often to evaluate alerting rules
+  scrape_timeout: 10s
+
+  # Labels added to all time series and alerts produced by this server
+  external_labels:
+    monitor: "hoopsvision"
+    environment: "production"
+
+# ── Alertmanager (placeholder — wire up when you have an alertmanager) ───────
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ["alertmanager:9093"]
+
+# ── Rule files ───────────────────────────────────────────────────────────────
+# rule_files:
+#   - "/etc/prometheus/rules/*.yml"
+
+# ── Scrape configurations ────────────────────────────────────────────────────
+scrape_configs:
+
+  # HoopsVision application metrics
+  # The app is expected to expose a /metrics endpoint (e.g. via prometheus-client)
+  - job_name: hoopsvision
+    static_configs:
+      - targets: ["app:8000"]
+        labels:
+          service: "hoopsvision-app"
+    metrics_path: /metrics
+    scrape_interval: 15s
+
+  # Node exporter — host-level metrics
+  # Deploy prom/node-exporter alongside the stack when host metrics are needed
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          service: "node-exporter"
+    scrape_interval: 15s
+
+  # Prometheus self-monitoring
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          service: "prometheus"
