@@ -1,0 +1,17 @@
+{
+  "name": "default",
+  "page_size": "A4",
+  "font_family": "Helvetica",
+  "font_size": 10,
+  "title_size": 24,
+  "heading_size": 16,
+  "colors": {
+    "primary": "#1a1a2e",
+    "secondary": "#16213e",
+    "accent": "#e94560",
+    "text": "#333333",
+    "light_text": "#666666"
+  },
+  "margins": {"top": 72, "bottom": 72, "left": 54, "right": 54},
+  "include_sections": ["cover", "players", "shot_chart", "coach", "events"]
+}
