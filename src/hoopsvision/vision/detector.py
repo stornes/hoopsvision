@@ -30,9 +30,15 @@ _DEFAULT_MODEL = "yolov10n.pt"
 # Class-ID mapping used by the fine-tuned basketball YOLO weights.
 # The detector still returns raw class_id so callers can interpret as needed.
 _CLASS_NAMES: dict[int, str] = {
-    0: "player",
-    1: "ball",
-    2: "referee",
+    0: "ball",
+    1: "hoop",
+    2: "period",
+    3: "player",
+    4: "referee",  # The dataset has it as "Ref", but we map it to "referee" for consistency with existing code
+    5: "shot_clock",
+    6: "team_name",
+    7: "team_points",
+    8: "time_remaining",
 }
 
 
