@@ -1,0 +1,71 @@
+# HOOPS-VISION-2026: CURRENT STATE MANIFEST
+# Purpose: Snapshot of the implemented AI-driven Basketball Video Analysis System
+# Status: Phase 3 (Testing) & Phase 4 (Deployment) Infrastructure in place
+
+project_metadata:
+  name: "HoopsVision 2026"
+  version: "0.1.0-alpha"
+  status: "Core Infrastructure and Pipelines Built; ML Models Mocked in Tests"
+
+phase_1_architect:
+  interface:
+    type: "CLI"
+    framework: "Typer (Python)"
+    commands_implemented:
+      - "ingest: Pending full RTSP integration"
+      - "analyse: Fully structured pipeline (Detection -> Tracking -> Homography) present"
+      - "report: PDF and JSON scouting reports implemented and tested"
+      - "scout: Scout comparison module built (Side-by-side player/coach analysis)"
+  
+  system_topology:
+    input: "FFmpeg pipeline integration structured"
+    vision_core: "Async Pipeline defined with placeholder logic for ML weights"
+    database: "PostgreSQL 16 & Redis 7 in Docker; SQLite used in test mockups"
+    acceleration: "Docker GPU passthrough via NVIDIA Container Toolkit provisioned"
+
+phase_2_build:
+  vision_engine:
+    detection: "YOLOv10 via Ultralytics (Lazy imports implemented, waiting for fine-tuned weights like Roboflow 9-class)"
+    tracking: "IoU Hungarian-algorithm tracker with SAM2 embeddings structured"
+    spatial_mapping: "NBA court mapping via OpenCV perspective transform (Homography implemented)"
+    pose: "ST-GCN placeholder / Pending full implementation"
+  
+  analytics_engine:
+    player_metrics:
+      - "Shot Load: Implemented (5s lookback window, distance, speed variance)"
+      - "Defensive Gravity: Implemented (Proximity-weighted displacement)"
+      - "PPP: Implemented (By PlayType enum)"
+    coach_metrics:
+      - "ATO Efficiency: Implemented"
+      - "Rotation Optimisation: Implemented (Adjusted Plus/Minus, lineup ranking)"
+      - "Tactical Audit: Implemented (Rule-based play classification: transition > PNR > post-up, etc.)"
+
+phase_3_test:
+  quality_gates:
+    status: "383 Integration and End-to-End Tests Passing (Mocked ML components)"
+    vision_accuracy: "Pending real-world model deployment (Targeting >0.94 mAP)"
+    performance: "Pending real-world inference bounds"
+  testing_suites:
+    unit: "Pytest implemented (Coverage across CLI logic, analytics maths, coordinate mapping)"
+    integration: "End-to-End pipeline mock tests implemented (test_pipeline_integration.py)"
+    validation: "DeepEVAL pending configuration"
+
+phase_4_deploy:
+  containerisation:
+    engine: "Docker (Multi-stage Dockerfile implemented)"
+    base_image: "nvidia/cuda:12.8.0-base-ubuntu24.04"
+    features: ["Non-root user", "Healthcheck", "GPU Passthrough via docker-compose"]
+  ci_cd:
+    platform: "GitHub Actions implemented"
+    automation:
+      - "Linting (Ruff/Mypy) implemented"
+      - "Test suite execution implemented"
+      - "Docker build verification implemented"
+      - "Release workflow to ghcr.io implemented"
+  monitoring:
+    tools: ["Prometheus", "Grafana with auto-provisioned datasource implemented"]
+
+next_steps:
+  - "Weights Integration: Integrate the 9-class Roboflow YOLOv10 weights to achieve player/ball/referee detection targets."
+  - "Pose Engine: Implement ST-GCN biomechanics."
+  - "Validation: Move from mock-testing to real-world metric evaluation."
